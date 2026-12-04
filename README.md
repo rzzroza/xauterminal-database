@@ -6,9 +6,9 @@ Repository ini adalah **source of truth** untuk schema MySQL/TiDB dan migration 
 
 Schema mendukung aplikasi MEXC Futures-only:
 
-- `exchange_accounts` menyimpan koneksi akun MEXC per user dan environment `demo` atau `live`. API key dan API secret yang masuk ke database harus sudah berupa ciphertext AES-256-GCM; plaintext tidak boleh disimpan.
+- `exchange_accounts` menyimpan koneksi akun MEXC Live per user. API key dan API secret yang masuk ke database harus sudah berupa ciphertext AES-256-GCM; plaintext tidak boleh disimpan.
 - `direct_auto_configs` menyimpan strategi, symbol, risk gate, candle terakhir, hasil tick, status, dan lease scheduler sehingga auto-trade dapat pulih setelah restart.
-- `direct_order_logs` menyimpan audit order manual dan otomatis tanpa API secret.
+- `direct_order_logs` menyimpan audit order otomatis tanpa API secret.
 - Tabel backtest dan session menyimpan data aplikasi yang tidak mengeksekusi order exchange.
 
 `exchange` tetap berupa kolom eksplisit untuk integritas data, tetapi provider aktif aplikasi adalah `mexc`. Symbol utama adalah `XAUT_USDT`.
@@ -43,8 +43,13 @@ Sebelum migration:
 3. Catat migration terakhir pada metadata Drizzle.
 4. Jalankan migration dengan user database least-privilege yang memiliki izin DDL.
 5. Verifikasi tabel dan kolom baru.
-6. Jalankan health check aplikasi, overview MEXC, dan tick Demo.
+6. Jalankan health check aplikasi dan verifikasi guard Live tanpa mengirim order.
 7. Aktifkan kembali scheduler setelah verifikasi selesai.
+
+Migration `0005_remove_demo_rows` bersifat destruktif: migration ini menghapus
+baris legacy dengan environment `demo` dari tiga tabel direct sebelum enum
+dikunci menjadi `live`-only oleh migration berikutnya. Pastikan backup dan
+persetujuan penghapusan sudah ada sebelum menjalankan `pnpm migrate`.
 
 Migration terbaru harus diterapkan sebelum deploy code yang mengandalkan kolom tersebut. Jika schema belum cocok, aplikasi harus fail-closed dan tidak mengirim order.
 
@@ -68,6 +73,8 @@ Jangan commit `.env`, `DATABASE_URL`, API key atau secret MEXC, dump produksi, m
 0002_json_columns_medium
 0003_easy_rawhide_kid       # exchange accounts, auto configs, order logs
 0004_*                      # scheduler leaseUntil + leaseToken
+0005_remove_demo_rows       # hapus baris legacy Demo
+0006_*                      # kunci enum environment menjadi live-only
 ```
 
 Nama suffix `0004_*` dapat berbeda antar clone karena Drizzle memberi nama otomatis; nomor, SQL, dan metadata harus tetap sinkron.
