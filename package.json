@@ -1,0 +1,18 @@
+{
+  "name": "xauterminal-database",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Private database schema and migrations for XAU//TERM",
+  "scripts": {
+    "check": "drizzle-kit check",
+    "generate": "drizzle-kit generate",
+    "migrate": "drizzle-kit migrate"
+  },
+  "devDependencies": {
+    "drizzle-kit": "0.31.11"
+  },
+  "packageManager": "pnpm@10.18.0",
+  "dependencies": {
+    "drizzle-orm": "0.45.4"
+  }
+}
