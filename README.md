@@ -9,6 +9,8 @@ Aplikasi memakai dua jalur trading yang terpisah:
 - `/live` memakai MT5 bridge dan akun broker.
 - `/direct` memakai Bybit v5 REST API dari server aplikasi. API key disimpan sebagai ciphertext AES-256-GCM pada `exchange_accounts`; plaintext tidak boleh masuk database atau browser.
 
+Akun broker MT5 adalah alternatif platform yang sudah tersedia untuk pengguna HP melalui `/live`, sedangkan tabel `exchange_accounts` saat ini hanya menyimpan credential direct Bybit. Kolom `exchange` sengaja tetap eksplisit untuk evolusi provider, tetapi provider baru tidak boleh dianggap didukung hanya karena nilai string dapat disimpan. Adapter baru wajib memiliki flow credential, environment Demo/Live, symbol mapping, precision/quantity, bracket SL/TP, rate-limit behavior, order reconciliation, dan test end-to-end sebelum migration atau UI mengaktifkannya.
+
 Tabel direct trading:
 
 - `exchange_accounts` — satu akun Bybit per user dan environment (`demo` atau `live`), dengan secret terenkripsi dan fingerprint API key.
