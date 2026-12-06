@@ -1,4 +1,4 @@
-import { bigint, double, index, int, mediumtext, mysqlEnum, mysqlTable, text, timestamp, uniqueIndex, varchar } from "drizzle-orm/mysql-core";
+import { bigint, boolean, double, index, int, mediumtext, mysqlEnum, mysqlTable, text, timestamp, uniqueIndex, varchar } from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -17,6 +17,7 @@ export const users = mysqlTable("users", {
   email: varchar("email", { length: 320 }),
   loginMethod: varchar("loginMethod", { length: 64 }),
   role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(),
+  sessionVersion: int("sessionVersion").default(0).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
@@ -122,6 +123,9 @@ export const directAutoConfigs = mysqlTable(
     dayKey: varchar("dayKey", { length: 10 }),
     dayStartEquity: double("dayStartEquity"),
     lastProcessedBar: bigint("lastProcessedBar", { mode: "number" }),
+    needsReconciliation: boolean("needsReconciliation")
+      .default(false)
+      .notNull(),
     orderCount: int("orderCount").notNull().default(0),
     lastOrderAt: bigint("lastOrderAt", { mode: "number" }),
     lastTickAt: bigint("lastTickAt", { mode: "number" }),
@@ -155,9 +159,18 @@ export const directOrderLogs = mysqlTable(
     stopLoss: double("stopLoss"),
     takeProfit: double("takeProfit"),
     exchangeOrderId: varchar("exchangeOrderId", { length: 64 }),
+    orderLinkId: varchar("orderLinkId", { length: 32 }),
+    reconciliationOutcome: mysqlEnum("reconciliationOutcome", [
+      "matched",
+      "not_found",
+      "rejected",
+    ]),
     status: varchar("status", { length: 32 }).notNull(),
     message: varchar("message", { length: 500 }),
     createdAt: timestamp("createdAt").defaultNow().notNull(),
   },
-  table => [index("direct_order_logs_user_idx").on(table.userId, table.createdAt)]
+  table => [
+    index("direct_order_logs_user_idx").on(table.userId, table.createdAt),
+    uniqueIndex("direct_order_logs_order_link_idx").on(table.orderLinkId),
+  ]
 );

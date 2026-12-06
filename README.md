@@ -51,7 +51,36 @@ baris legacy dengan environment `demo` dari tiga tabel direct sebelum enum
 dikunci menjadi `live`-only oleh migration berikutnya. Pastikan backup dan
 persetujuan penghapusan sudah ada sebelum menjalankan `pnpm migrate`.
 
-Migration terbaru harus diterapkan sebelum deploy code yang mengandalkan kolom tersebut. Jika schema belum cocok, aplikasi harus fail-closed dan tidak mengirim order.
+Migration terbaru harus diterapkan sebelum deploy code yang mengandalkan kolom tersebut. Migration `0007_readiness_safety_contract` menambahkan `sessionVersion`, `needsReconciliation`, `orderLinkId` beserta unique index-nya, dan `reconciliationOutcome`, yang dibutuhkan readiness aplikasi. Migration ini juga menaikkan `sessionVersion` semua user ke `1`, sehingga sesi yang sudah ada harus login ulang. Jika schema belum cocok, aplikasi harus fail-closed dan tidak mengirim order.
+
+Sebelum menjalankan `0007`, cocokkan tabel `__drizzle_migrations` dan kolom/index aktual melalui query read-only. Repository aplikasi pernah memiliki migration bernomor `0005`/`0006` yang berbeda; jika kolom atau index safety sudah ada, **jangan** jalankan `0007` apa adanya atau menghapus migration record. Hentikan dan rekonsiliasi state migration dengan DBA terlebih dahulu. Jangan jalankan DDL pada production sampai backup, state aktual, dan urutan rollout diverifikasi.
+
+Query preflight berikut hanya membaca metadata dan tidak mengambil data akun/order:
+
+```sql
+SELECT hash, created_at
+FROM `__drizzle_migrations`
+ORDER BY created_at;
+
+SELECT table_name, column_name, column_type, is_nullable, column_default
+FROM information_schema.columns
+WHERE table_schema = DATABASE()
+  AND (
+    (table_name = 'users' AND column_name = 'sessionVersion') OR
+    (table_name = 'direct_auto_configs' AND column_name = 'needsReconciliation') OR
+    (table_name = 'direct_order_logs' AND column_name IN ('orderLinkId', 'reconciliationOutcome'))
+  )
+ORDER BY table_name, column_name;
+
+SELECT index_name, non_unique, seq_in_index, column_name
+FROM information_schema.statistics
+WHERE table_schema = DATABASE()
+  AND table_name = 'direct_order_logs'
+  AND index_name = 'direct_order_logs_order_link_idx'
+ORDER BY seq_in_index;
+```
+
+Jangan bagikan `DATABASE_URL`, credentials, API keys, rows akun, atau order. Cukup kirim output metadata dari query ini untuk menilai jalur migrasi yang benar.
 
 ## Operasional auto-trade
 
@@ -75,6 +104,7 @@ Jangan commit `.env`, `DATABASE_URL`, API key atau secret MEXC, dump produksi, m
 0004_*                      # scheduler leaseUntil + leaseToken
 0005_remove_demo_rows       # hapus baris legacy Demo
 0006_*                      # kunci enum environment menjadi live-only
+0007_readiness_safety_contract # kolom safety yang diperiksa aplikasi
 ```
 
 Nama suffix `0004_*` dapat berbeda antar clone karena Drizzle memberi nama otomatis; nomor, SQL, dan metadata harus tetap sinkron.
