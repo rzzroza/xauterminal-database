@@ -1,4 +1,17 @@
-import { bigint, boolean, double, index, int, mediumtext, mysqlEnum, mysqlTable, text, timestamp, uniqueIndex, varchar } from "drizzle-orm/mysql-core";
+import {
+  bigint,
+  boolean,
+  double,
+  index,
+  int,
+  mediumtext,
+  mysqlEnum,
+  mysqlTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  varchar,
+} from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -68,7 +81,9 @@ export const backtestRuns = mysqlTable(
     winRate: int("winRate").notNull().default(0),
     createdAt: timestamp("createdAt").defaultNow().notNull(),
   },
-  table => [index("backtest_runs_client_idx").on(table.clientId, table.createdAt)]
+  table => [
+    index("backtest_runs_client_idx").on(table.clientId, table.createdAt),
+  ]
 );
 
 export type BacktestRun = typeof backtestRuns.$inferSelect;
@@ -93,7 +108,13 @@ export const exchangeAccounts = mysqlTable(
     createdAt: timestamp("createdAt").defaultNow().notNull(),
     updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   },
-  table => [uniqueIndex("exchange_accounts_user_env_idx").on(table.userId, table.exchange, table.environment)]
+  table => [
+    uniqueIndex("exchange_accounts_user_env_idx").on(
+      table.userId,
+      table.exchange,
+      table.environment
+    ),
+  ]
 );
 
 export type ExchangeAccount = typeof exchangeAccounts.$inferSelect;
@@ -119,7 +140,9 @@ export const directAutoConfigs = mysqlTable(
     maxPositions: int("maxPositions").notNull(),
     dailyLossPct: double("dailyLossPct").notNull(),
     riskPct: double("riskPct").notNull(),
-    state: mysqlEnum("state", ["running", "stopped"]).notNull().default("stopped"),
+    state: mysqlEnum("state", ["running", "stopped"])
+      .notNull()
+      .default("stopped"),
     dayKey: varchar("dayKey", { length: 10 }),
     dayStartEquity: double("dayStartEquity"),
     lastProcessedBar: bigint("lastProcessedBar", { mode: "number" }),
