@@ -2,9 +2,10 @@ name: Database checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, "fix/**"]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   check:
@@ -19,6 +20,8 @@ jobs:
           node-version: 20
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Validate MySQL migration driver
+        run: pnpm exec node -e "require.resolve('mysql2/promise')"
       - name: Validate migration metadata
         env:
           DATABASE_URL: mysql://ci:ci@127.0.0.1:3306/xauterminal
