@@ -9,7 +9,8 @@
     "migrate": "drizzle-kit migrate"
   },
   "devDependencies": {
-    "drizzle-kit": "0.31.11"
+    "drizzle-kit": "0.31.11",
+    "mysql2": "3.26.1"
   },
   "packageManager": "pnpm@10.18.0",
   "dependencies": {
