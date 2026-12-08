@@ -53,6 +53,8 @@ persetujuan penghapusan sudah ada sebelum menjalankan `pnpm migrate`.
 
 Migration terbaru harus diterapkan sebelum deploy code yang mengandalkan kolom tersebut. Migration `0007_tough_medusa` menambahkan `sessionVersion`, `needsReconciliation`, `orderLinkId` beserta unique index-nya, dan `reconciliationOutcome`, yang dibutuhkan readiness aplikasi. Migration ini juga menaikkan `sessionVersion` semua user ke `1`, sehingga sesi yang sudah ada harus login ulang. Jika schema belum cocok, aplikasi harus fail-closed dan tidak mengirim order.
 
+Migration `0008_odd_peter_quill` menambahkan kolom local-auth (`users.username`, `users.passwordHash`, tabel `auth_login_attempts`) yang dibutuhkan login/registrasi lokal aplikasi. Pada database production saat ini struktur tersebut sudah dibuat lebih dulu oleh migration runtime aplikasi (`0007_local_auth` di repo aplikasi). Sebelum menjalankan `0008`, cocokkan `__drizzle_migrations` dan `information_schema` secara read-only; jika kolom/tabel sudah ada, jangan jalankan ulang DDL-nya — rekonsiliasi atau stamp record migration dengan DBA. Untuk deployment database baru, terapkan `0008` secara normal sebelum deploy kode aplikasi.
+
 Sebelum menjalankan `0007`, cocokkan tabel `__drizzle_migrations` dan kolom/index aktual melalui query read-only. Repository aplikasi pernah memiliki migration bernomor `0005`/`0006` yang berbeda; jika kolom atau index safety sudah ada, **jangan** jalankan `0007` apa adanya atau menghapus migration record. Hentikan dan rekonsiliasi state migration dengan DBA terlebih dahulu. Jangan jalankan DDL pada production sampai backup, state aktual, dan urutan rollout diverifikasi.
 
 Query preflight berikut hanya membaca metadata dan tidak mengambil data akun/order:
@@ -105,6 +107,7 @@ Jangan commit `.env`, `DATABASE_URL`, API key atau secret MEXC, dump produksi, m
 0005_remove_demo_rows       # hapus baris legacy Demo
 0006_*                      # kunci enum environment menjadi live-only
 0007_tough_medusa           # kolom safety yang diperiksa aplikasi
+0008_odd_peter_quill        # local auth: users.username/passwordHash + auth_login_attempts
 ```
 
 Nama suffix `0004_*` dapat berbeda antar clone karena Drizzle memberi nama otomatis; nomor, SQL, dan metadata harus tetap sinkron.
